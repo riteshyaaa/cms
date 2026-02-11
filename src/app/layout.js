@@ -3,6 +3,8 @@ import "./globals.css";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import Navbar from "@/components/Navbar";
+import AuthProvider from "@/provider/authprovider";
+import { Toaster } from "sonner";
 
 
 const poppins = Poppins({
@@ -22,14 +24,17 @@ export default function RootLayout({ children }) {
       <body
         className={`${poppins.variable} antialiased`}
       >
+        <AuthProvider>
         <SidebarProvider>
           <AppSidebar />
           <main className="w-full h-screen">
             <SidebarTrigger />
             <Navbar />
             {children}
+            <Toaster />
           </main>
         </SidebarProvider>
+        </AuthProvider>
       </body>
     </html>
   );
