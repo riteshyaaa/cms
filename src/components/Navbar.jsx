@@ -1,4 +1,4 @@
-import { Anvil, Chromium } from "lucide-react";
+import { Anvil } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,17 +10,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getAuthsession } from "@/lib/auth";
+import Image from "next/image";
+import Signout from "./signout";
 
-export default function Navbar() {
-  const isAuth = true; // Replace with actual session logic
+export default async function Navbar() {
+  const session= await getAuthsession();
+  
+  
+
   const tempUser = { name: "John Doe", email: "john@example.com" };
   return (
     <div className="w-full flex justify-between items-center px-8 h-12">
       <Link href="/" className="flex gap-2 items-center">
         <Anvil className="size-10" /> <span className="font-extrabold">GeekCMS</span>
       </Link>
-      {isAuth ? (
-        <UserModalComponent user={tempUser} />
+      {session ? (
+        <UserModalComponent user={session.user} />
       ) : (
         <Link href="/sign-in">Sign in</Link>
       )}
@@ -33,7 +39,9 @@ function UserModalComponent({ user }) {
     <div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline">Profile</Button>
+          <Button variant="outline" className={"border-none p-0"}>
+            <Image src={user?.image} width={40} height={40} className="rounded-full border border-[greenyellow]" alt="profile picture" />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
@@ -44,12 +52,11 @@ function UserModalComponent({ user }) {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem>Billing</DropdownMenuItem>
+            <DropdownMenuItem>
+              <Signout />
+            </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Team</DropdownMenuItem>
-            <DropdownMenuItem>Subscription</DropdownMenuItem>
-          </DropdownMenuGroup>
+        
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

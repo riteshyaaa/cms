@@ -1,8 +1,7 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import NextAuth from "next-auth";
-import GoogleProvider from "next-auth/providers/github";
-import prisma from "./prisma";
-import { Select } from "radix-ui";
+import NextAuth, { getServerSession } from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import { prisma } from "./prisma";
 
 export const authOptions = {
   // Configure one or more authentication providers
@@ -15,9 +14,16 @@ export const authOptions = {
   },
   providers: [
     GoogleProvider({
-      clientId:
-       process.env.GOOGLE_CLIENT_ID,
+      clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      profile(profile) {
+        return {
+          id: profile.sub,
+          name: profile.name,
+          email: profile.email,
+          image: profile.picture,
+        };
+      },
     }),
   ],
   callbacks: {
@@ -27,14 +33,9 @@ export const authOptions = {
       if (user) {
         const dbUser = await prisma.user.findUnique({
           where: {
-            id: user.id,
             email: user.email,
-            username: user.username,
-            name: user.name,
-            image: user.image,
-            role: user.role,
           },
-          Select: {
+          select: {
             id: true,
             email: true,
             username: true,
@@ -43,19 +44,18 @@ export const authOptions = {
             role: true,
           },
         });
+
         if (dbUser) {
-          ((token.id = dbUser.id),
-            (token.email = dbUser.email),
-            (token.username = dbUser.username),
-            (token.name = dbUser.name),
-            (token.image = dbUser.image),
-            (token.role = dbUser.role));
+          token.id = dbUser.id;
+          token.email = dbUser.email;
+          token.image = dbUser.image;
+          token.role = dbUser.role;
         } else {
           const newUser = await prisma.user.create({
             data: {
               id: user.id,
               email: user.email,
-              username: user.username,
+
               name: user.name,
               image: user.image,
               role: "USER",
@@ -68,20 +68,20 @@ export const authOptions = {
     },
     async session({ session, token }) {
       // Send properties to the client, like an access_token from a provider.
-      if (token) {
+      if (token && session.user) {
         session.user.id = token.id;
         session.user.email = token.email;
-        session.user.username = token.username;
         session.user.name = token.name;
         session.user.image = token.image;
         session.user.role = token.role;
       }
+
       return session;
     },
     redirect() {
-        return "/dashboard"
-    }
+      return "/dashboard";
+    },
   },
 };
 
-export default NextAuth(authOptions);
+export const getAuthsession = () => getServerSession(authOptions);
