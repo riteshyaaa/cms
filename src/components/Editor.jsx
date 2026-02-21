@@ -1,22 +1,41 @@
 "use client";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-
 import dynamic from "next/dynamic";
-
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
 });
-
 import "react-quill-new/dist/quill.snow.css";
+import ImageUpload from "./ImageUpload";
 
-export default function Editor({ onSave}) {
+export default function Editor({ onSave }) {
   const [content, setContent] = useState("");
-  const { register, handleSubmit } = useForm("");
+  const { register, handleSubmit } = useForm();
+  const [ogimage, setogImage] = useState("");
+
+  //generate slug from title
+  const generateSlug = (text = "") => {
+    return text
+      .toString() // Ensure it's a string
+      .normalize("NFD") // Handle accents
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "") // Remove special chars
+      .replace(/\s+/g, "-") // Replace spaces with -
+      .replace(/-+/g, "-"); // Remove duplicate -
+  };
+
   const handleForm = (data) => {
     console.log(data);
-    onSave({ ...data})
-
+    const slug = generateSlug(data.title);
+    const finalData = {
+      ...data,
+      slug,
+      ogimage,
+      content,
+    };
+    onSave(finalData);
   };
 
   return (
@@ -70,7 +89,9 @@ export default function Editor({ onSave}) {
           placeholder="Enter Category "
           {...register("category")}
         />
+        
         <h2 className="text-xl font-bold"> SEO Data</h2>
+        <ImageUpload returnImageURl={setogImage} />
         <input
           className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
           type="text"
