@@ -44,14 +44,12 @@ export default function ImageUpload({ returnImageURl }) {
   };
 
   return (
-    <div className="mb-2">
+    <div className=" mt-2">
       {uploading && <p className="text-gray-400">Uploading...</p>}
       {error && <p className="text-red-400 text-sm">{error}</p>}
-      {imageURL && (
-        <p className="text-green-400 text-sm mb-4">Image uploaded successfully</p>
-      )}
+      
       {!uploading && (
-        <label>
+        <label className="block cursor-pointer">
           <span className="text-gray-400 border-2 border-gray-500 border-dashed rounded-md p-2 cursor-pointer focus:outline-none ">
             Upload cover image
           </span>
@@ -62,6 +60,14 @@ export default function ImageUpload({ returnImageURl }) {
             hidden
           />
         </label>
+      )}
+      {imageURL && (
+        <div className="mt-4"> 
+        <p className="text-green-400 text-sm mb-4">
+          Image uploaded successfully
+        </p>
+        <img src={imageURL} alt="uploaded image" className="w-[30%] object-cover rounded-md mb-4"  />
+        </div>
       )}
     </div>
   );

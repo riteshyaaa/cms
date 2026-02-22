@@ -125,6 +125,7 @@ export const PostScalarFieldEnum = {
   content: 'content',
   thumbnail: 'thumbnail',
   desc: 'desc',
+  keywords: 'keywords',
   excerpt: 'excerpt',
   createdAt: 'createdAt',
   catSlug: 'catSlug',

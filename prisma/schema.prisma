@@ -72,6 +72,7 @@ model Post {
   content   String
   thumbnail String?
   desc      String?
+  keywords  String?
   excerpt   String?
   createdAt DateTime   @default(now())
   catSlug   String
