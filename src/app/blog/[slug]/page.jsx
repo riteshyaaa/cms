@@ -1,72 +1,99 @@
 import DateFormat from "@/utils/dateFormat";
 import { Calendar } from "lucide-react";
 import Image from "next/image";
+import "@/styles/blog.css";
 
-export default function SingleBlog({ params }) {
-  // const { slug } = params;
-  const tempTags = ["Space", "Exploration", "Mars"];
+const fetchSinglePost = async (slug) => {
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/get/${slug}`,
+    );
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.log("Error fetching post:", error);
+  }
+};
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const post = await fetchSinglePost(slug);
+
+  return {
+    title: post?.title || "Blog Post",
+    description: post?.description || "Read our latest blog post.",
+    openGraph: {
+      images: post?.thumbnail ? [post.thumbnail] : [],
+    },
+  };
+}
+
+export default async function SingleBlog({ params }) {
+  const { slug } = await params;
+  const post = await fetchSinglePost(slug);
+
   return (
-    <section className="w-full flex  px-4 py-2">
-      <div className="flex flex-col items-center gap-4 w-full">
-        <Image
-          src="/thumbnails/become-backend-dev.png"
-          alt="Blog Image"
-          width={500}
-          height={250}
-          className="border border-gray-500 rounded-md w-[90%] md:w-175"
-        />
-        <div className="meta-of-blog  space-y-3">
-          <div className="flex items-center gap-2 ">
-            <Calendar className="text-gray-400  size-4" />
-            <p>Created on: {DateFormat(new Date())} </p>
+    <section className="w-full flex justify-center px-4 py-10">
+      {/* Main Container */}
+      <div className="w-full md:w-[85%] flex flex-col items-center gap-8">
+        {/* Thumbnail */}
+        {post?.thumbnail && (
+          <Image
+            src={post.thumbnail}
+            alt="Blog Image"
+            width={1200}
+            height={600}
+            className="rounded-xl border border-gray-600 w-full max-w-4xl object-cover"
+          />
+        )}
+
+        {/* Title */}
+        <h1 className="text-3xl md:text-4xl font-bold text-center max-w-3xl">
+          {post?.title}
+        </h1>
+
+        {/* Meta Section */}
+        <div className="meta-of-blog w-full max-w-3xl flex flex-col space-y-5">
+          {/* Date (Centered) */}
+          <div className="flex items-center justify-center gap-1 text-gray-400">
+            <Calendar className="size-4" />
+            <p>Created on: {DateFormat(post?.createdAt)}</p>
           </div>
-          <div className="flex  gap-2  text-gray-400 ">
-            <p className=" text-gray-400">Category:</p>
-            <p className="badge border border-gray-400 bg-gray-700/30 w-fit rounded-md px-4 py-0.5 items-center text-sm">
-              Space exploration
+
+          {/* Category */}
+          <div className="flex items-start  text-gray-400">
+            <p className="text-sm text-gray-500 min-w-[90px]">Category</p>
+            <p className="border border-gray-500 bg-gray-700/30 rounded-md px-4 py-1 text-sm">
+              {post?.catSlug}
             </p>
           </div>
-          <div className="flex  gap-2  text-gray-400 ">
-            <p className=" text-gray-400  ">Tags:</p>
-            {tempTags.map((tag) => {
-              return (
-                <p
-                  key={tag}
-                  className="badge border border-gray-400 bg-gray-700/30 w-fit rounded-md px-4 py-0.5 items-center text-sm"
-                >
-                  {tag}
-                </p>
-              );
-            })}
-          </div>
+
+          {/* Tags */}
+          {post?.keywords && (
+            <div className="flex items-start  text-gray-400">
+              <p className="text-sm text-gray-500 min-w-[90px]">Tags</p>
+              <div className="flex flex-wrap gap-2">
+                {post.keywords
+                  .split(",")
+                  .slice(0, 3)
+                  .map((tag) => (
+                    <span
+                      key={tag}
+                      className=" border px-3 py-1 text-xs bg-gray-800 text-gray-400 rounded-md hover:bg-gray-700 transition"
+                    >
+                      {tag.trim()}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
-        <div className=" w-[90%] md:w-2/3 px-2 py-2">
-          <p>Lorem ipsum dolor, sit amet consectetur adipisicing elit. Dolorum quis provident, voluptatibus culpa perferendis
-             vitae autem libero, porro corporis laborum a? Pariatur quae, tempore labore tempora accusantium harum nisi iure.
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Labore
-            saepe velit, at perferendis deserunt animi. Commodi hic possimus,
-            atque laborum, accusamus harum similique fugiat rem maxime culpa
-            doloribus soluta qui? Obcaecati deserunt sapiente sed sunt, pariatur
-            quibusdam molestiae veritatis, neque qui similique, repudiandae
-            delectus. Recusandae modi officiis dolore harum maiores adipisci.
-            Suscipit quos temporibus dolores provident mollitia voluptatibus
-            quisquam possimus? Maiores, aut quasi labore nam soluta ratione
-            pariatur est dolores nemo velit non dolorum ipsum porro? Enim,
-            deserunt aspernatur, obcaecati unde, corrupti nihil porro deleniti
-            impedit sapiente ipsa consectetur magnam? Et repudiandae asperiores,
-            amet consequuntur culpa illum nulla accusamus ducimus quia magni ex
-            harum perspiciatis earum vitae velit autem est dicta nam
-            exercitationem mollitia corporis. Reiciendis cupiditate quia sit
-            deserunt. Quam voluptatem corporis ipsum amet eum dicta possimus sed
-            harum. Exercitationem harum, quas deleniti ipsa saepe laborum vitae
-            aliquid distinctio illum aliquam dolorum quasi praesentium eius
-            commodi explicabo cum earum? Excepturi sit eos nihil recusandae
-            repudiandae quod modi quasi, repellat deserunt id atque asperiores
-            obcaecati cupiditate similique alias amet reprehenderit eius
-            officia. Ut, voluptatem. Illum mollitia corrupti ab tempore
-            officiis.
-          </p>
-        </div>
+
+        {/* Blog Content */}
+        <div
+          className="blogContent"
+          dangerouslySetInnerHTML={{ __html: post?.content }}
+        ></div>
       </div>
     </section>
   );

@@ -1,0 +1,90 @@
+/* Main content wrapper */
+.blogContent {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  line-height: 1.8;
+  font-size: 1.05rem;
+  color: #e5e5e5;
+
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+}
+
+/* Paragraph spacing */
+.blogContent p {
+  margin: 1rem 0;
+}
+
+/* Headings */
+.blogContent h1,
+.blogContent h2,
+.blogContent h3 {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.blogContent h2 {
+  font-size: 1.6rem;
+  border-left: 4px solid #6b7280;
+  padding-left: 12px;
+  background: rgba(80, 80, 80, 0.15);
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-radius: 6px;
+}
+
+.blogContent h3 {
+  font-size: 1.3rem;
+}
+
+/* Lists */
+.blogContent ul,
+.blogContent ol {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.blogContent li {
+  margin: 0.5rem 0;
+  line-height: 1.7;
+}
+
+/* Images */
+.blogContent img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 2rem auto;
+  border-radius: 12px;
+}
+
+/* Links */
+.blogContent a {
+  color: #60a5fa;
+  text-decoration: underline;
+}
+
+.blogContent a:hover {
+  opacity: 0.8;
+}
+
+/* Code blocks */
+.blogContent pre {
+  background: #1e1e1e;
+  padding: 16px;
+  border-radius: 12px;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.blogContent code {
+  background: rgba(120, 120, 120, 0.2);
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}

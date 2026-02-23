@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+body {
+  overflow-x: hidden;
+}
 
 @theme inline {
   --color-background: var(--background);
