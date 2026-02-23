@@ -2,7 +2,7 @@ import { getAuthsession } from "@/lib/auth";
 
 export default async function Dashboard() {
     const session = await getAuthsession();
-    console.log(session);
+   
 
     return (
         <div className="w-full h-screen flex justify-center items-center">

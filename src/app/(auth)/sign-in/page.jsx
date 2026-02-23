@@ -23,7 +23,7 @@ export default function Signin() {
         finally {
             setLoading(false);
         }
-        console.log("Google Sign-In clicked")
+        // console.log("Google Sign-In clicked")
     }
   return (
     <section className="w-full h-screen flex justify-center items-center  p-2 ">

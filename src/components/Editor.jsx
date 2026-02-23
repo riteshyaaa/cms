@@ -27,7 +27,7 @@ export default function Editor({ onSave }) {
   };
 
   const handleForm = (data) => {
-    console.log(data);
+    
     const slug = generateSlug(data.title);
     const finalData = {
       ...data,
@@ -89,7 +89,7 @@ export default function Editor({ onSave }) {
           placeholder="Enter Category "
           {...register("category")}
         />
-        
+
         <h2 className="text-xl font-bold"> SEO Data</h2>
         <ImageUpload returnImageURl={setogImage} />
         <input

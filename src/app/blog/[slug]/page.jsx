@@ -3,7 +3,7 @@ import { Calendar } from "lucide-react";
 import Image from "next/image";
 
 export default function SingleBlog({ params }) {
-//   const { slug } = params;
+  // const { slug } = params;
   const tempTags = ["Space", "Exploration", "Mars"];
   return (
     <section className="w-full flex  px-4 py-2">

@@ -39,7 +39,7 @@ export default function ImageUpload({ returnImageURl }) {
     }
 
     const data = await response.json();
-    console.log(data.url, "download url");
+    
     return data.url;
   };
 
