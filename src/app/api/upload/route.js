@@ -1,4 +1,10 @@
+import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
+import rateLimit, { clientKey } from "@/utils/rateLimit";
+import sameOrigin from "@/utils/sameOrigin";
 import { v2 as cloudinary } from "cloudinary";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -8,11 +14,50 @@ cloudinary.config({
 
 export async function POST(request) {
   try {
+    if (!sameOrigin(request)) {
+      return new Response(JSON.stringify({ error: "Invalid origin" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const limit = rateLimit(clientKey(request, "upload"), 20, 60_000);
+    if (!limit.success) {
+      return new Response(JSON.stringify({ error: "Too many uploads, please slow down" }), {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Retry-After": String(limit.retryAfter),
+        },
+      });
+    }
+
+    const session = await auth();
+    if (!session?.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
     if (!file) {
       return new Response(JSON.stringify({ error: "No file provided" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (typeof file.type !== "string" || !file.type.startsWith("image/")) {
+      return new Response(JSON.stringify({ error: "Only image files are allowed" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return new Response(JSON.stringify({ error: "File exceeds 5MB limit" }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
@@ -49,10 +94,10 @@ export async function POST(request) {
       },
     );
   } catch (error) {
-    console.error("Upload error:", error);
-    return new Response(
-      JSON.stringify({ error: error.message || "Upload failed" }),
-      { status: 500, headers: { "Content-Type": "application/json" } },
-    );
+    logger.error("Upload failed", error);
+    return new Response(JSON.stringify({ error: error.message || "Upload failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 }
