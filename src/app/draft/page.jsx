@@ -46,7 +46,6 @@ export default function DraftPage() {
 
   return (
     <>
-      <Toaster position="top-right" />
       <div className="p-8">
         <Editor onSave={handleSave} />
       </div>

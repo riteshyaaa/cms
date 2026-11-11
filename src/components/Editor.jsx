@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import dynamic from "next/dynamic";
 const ReactQuill = dynamic(() => import("react-quill-new"), {
@@ -8,11 +8,25 @@ const ReactQuill = dynamic(() => import("react-quill-new"), {
 import "react-quill-new/dist/quill.snow.css";
 import ImageUpload from "./ImageUpload";
 
-export default function Editor({ onSave }) {
+export default function Editor({ onSave, initialPost}) {
+  
   const [content, setContent] = useState("");
-  const { register, handleSubmit } = useForm();
+  const { register, handleSubmit, setValue } = useForm();
   const [ogimage, setogImage] = useState("");
 
+  useEffect(() => {
+    if(initialPost){
+      setValue("title", initialPost.title);
+      setValue("excerpt", initialPost.excerpt || "");
+      setValue("category", initialPost.category || "");
+      setValue("keywords", initialPost.keywords || "");
+      setValue("metaDescription", initialPost.metaDescription || "");
+      setValue("status", initialPost.status);
+      setContent(initialPost.content);
+      setogImage(initialPost.ogimage );
+
+    }
+  },  [initialPost])
   //generate slug from title
   const generateSlug = (text = "") => {
     return text
