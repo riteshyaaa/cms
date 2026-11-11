@@ -1,4 +1,5 @@
-import { Calendar, Home, Inbox, NotebookPen, Pencil, Search, Settings, User } from "lucide-react"
+import { Home, Inbox, NotebookPen, Pencil, Users } from "lucide-react";
+import Link from "next/link";
 
 import {
   Sidebar,
@@ -9,7 +10,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
+import { auth } from "@/lib/auth";
+import isAdmin from "@/utils/isAdmin";
 
 // Menu items.
 const items = [
@@ -28,12 +31,7 @@ const items = [
     url: "/draft",
     icon: Pencil,
   },
-  {
-    title: "Search",
-    url: "/search",
-    icon: Search,
-  },
-]
+];
 
 const adminItems = [
   {
@@ -44,11 +42,14 @@ const adminItems = [
   {
     title: "All Users",
     url: "/users",
-    icon: User,
+    icon: Users,
   },
-]
+];
 
-export function AppSidebar() {
+export async function AppSidebar() {
+  const session = await auth();
+  const admin = isAdmin(session);
+
   return (
     <Sidebar>
       <SidebarContent>
@@ -59,34 +60,36 @@ export function AppSidebar() {
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-                    <a href={item.url}>
+                    <Link href={item.url}>
                       <item.icon />
                       <span>{item.title}</span>
-                    </a>
+                    </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Admin</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {adminItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <a href={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {admin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
     </Sidebar>
-  )
+  );
 }
