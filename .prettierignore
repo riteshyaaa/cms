@@ -1,0 +1,8 @@
+.next
+node_modules
+src/generated
+out
+coverage
+package-lock.json
+public
+doc
