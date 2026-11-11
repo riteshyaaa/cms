@@ -45,3 +45,6 @@ next-env.d.ts
 /src/generated/prisma
 
 /generated/prisma
+
+# generated prisma client (regenerated via `npm run db:generate` / postinstall)
+/src/generated/
