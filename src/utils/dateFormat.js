@@ -1,11 +1,13 @@
 export default function dateFormat(date) {
-    let parsedDate = new Date(date);
-   
-    if(parsedDate instanceof Date && !isNaN(parsedDate)){
-    return  new Date(parsedDate).toLocaleDateString("en-In", {day: "numeric", month: "short", year: "numeric"})
+  const parsedDate = new Date(date);
 
-    }else{
-        return "Invalid Date"
-    }
-    
+  if (!isNaN(parsedDate.getTime())) {
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  return "Invalid Date";
 }
