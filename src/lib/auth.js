@@ -1,11 +1,19 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import NextAuth, { getServerSession } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { prisma } from "./prisma";
+import { verifyPassword } from "./password";
+import { z } from "zod";
 
-export const authOptions = {
-  // Configure one or more authentication providers
+const credentialsSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(200),
+  password: z.string().min(1).max(200),
+});
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
+  trustHost: true,
   session: {
     strategy: "jwt",
   },
@@ -13,25 +21,42 @@ export const authOptions = {
     signIn: "/sign-in",
   },
   providers: [
-    GoogleProvider({
+    Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      profile(profile) {
+    }),
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const parsed = credentialsSchema.safeParse(credentials);
+        if (!parsed.success) return null;
+
+        const { email, password } = parsed.data;
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user?.passwordHash) return null;
+
+        const valid = await verifyPassword(password, user.passwordHash);
+        if (!valid) return null;
+
         return {
-          id: profile.sub,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
         };
       },
     }),
   ],
   callbacks: {
-    //this callback is called whenever a user signs in, it receives the user object and the token object as parameters. We can use this callback to persist the access token to the token object, which will be available in the session callback.
+    // Called whenever a user signs in, it receives the user object and the token object.
+    // We use it to persist the user's role/id to the token, which the session callback exposes.
     async jwt({ token, user }) {
-      // Persist the OAuth access_token to the token right after signin
+      // Persist user properties to the token right after signin
       if (user) {
-        const dbUser = await prisma.user.findUnique({
+        let dbUser = await prisma.user.findUnique({
           where: {
             email: user.email,
           },
@@ -45,29 +70,38 @@ export const authOptions = {
           },
         });
 
+        // Bootstrap: promote the configured FIRST_ADMIN_EMAIL to ADMIN on sign-in
+        if (
+          dbUser &&
+          process.env.FIRST_ADMIN_EMAIL &&
+          dbUser.email?.toLowerCase() === process.env.FIRST_ADMIN_EMAIL.toLowerCase().trim() &&
+          dbUser.role !== "ADMIN"
+        ) {
+          dbUser = await prisma.user.update({
+            where: { email: dbUser.email },
+            data: { role: "ADMIN" },
+            select: {
+              id: true,
+              email: true,
+              username: true,
+              name: true,
+              image: true,
+              role: true,
+            },
+          });
+        }
+
         if (dbUser) {
           token.id = dbUser.id;
           token.email = dbUser.email;
           token.image = dbUser.image;
           token.role = dbUser.role;
-        } else {
-          const newUser = await prisma.user.create({
-            data: {
-              id: user.id,
-              email: user.email,
-
-              name: user.name,
-              image: user.image,
-              role: "USER",
-            },
-          });
-          token.id = newUser.id;
         }
       }
       return token;
     },
     async session({ session, token }) {
-      // Send properties to the client, like an access_token from a provider.
+      // Send properties to the client, like the user's role and id.
       if (token && session.user) {
         session.user.id = token.id;
         session.user.email = token.email;
@@ -78,10 +112,21 @@ export const authOptions = {
 
       return session;
     },
-    redirect() {
-      return "/dashboard";
+    redirect({ url, baseUrl }) {
+      // Honors same-origin and relative URLs (e.g. signOut callbackUrl);
+      // anything else falls back to the dashboard.
+      if (url.startsWith("/")) {
+        return `${baseUrl}${url}`;
+      }
+      try {
+        const target = new URL(url);
+        if (target.origin === baseUrl) {
+          return url;
+        }
+      } catch {
+        // fall through to default
+      }
+      return `${baseUrl}/dashboard`;
     },
   },
-};
-
-export const getAuthsession = () => getServerSession(authOptions);
+});
