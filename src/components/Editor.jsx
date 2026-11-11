@@ -1,47 +1,28 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import dynamic from "next/dynamic";
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
 });
 import "react-quill-new/dist/quill.snow.css";
+import { generateSlug } from "@/lib/slug";
 import ImageUpload from "./ImageUpload";
 
-export default function Editor({ onSave, initialPost}) {
-  
-  const [content, setContent] = useState("");
-  const { register, handleSubmit, setValue } = useForm();
-  const [ogimage, setogImage] = useState("");
-
-  useEffect(() => {
-    if(initialPost){
-      setValue("title", initialPost.title);
-      setValue("excerpt", initialPost.excerpt || "");
-      setValue("category", initialPost.category || "");
-      setValue("keywords", initialPost.keywords || "");
-      setValue("metaDescription", initialPost.metaDescription || "");
-      setValue("status", initialPost.status);
-      setContent(initialPost.content);
-      setogImage(initialPost.ogimage );
-
-    }
-  },  [initialPost])
-  //generate slug from title
-  const generateSlug = (text = "") => {
-    return text
-      .toString() // Ensure it's a string
-      .normalize("NFD") // Handle accents
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "") // Remove special chars
-      .replace(/\s+/g, "-") // Replace spaces with -
-      .replace(/-+/g, "-"); // Remove duplicate -
-  };
-
+export default function Editor({ onSave, initialPost }) {
+  const [content, setContent] = useState(initialPost?.content ?? "");
+  const { register, handleSubmit } = useForm({
+    defaultValues: {
+      title: initialPost?.title ?? "",
+      excerpt: initialPost?.excerpt ?? "",
+      category: initialPost?.catSlug ?? "",
+      keywords: initialPost?.keywords ?? "",
+      metaDescription: initialPost?.desc ?? "",
+      status: initialPost?.status ?? "DRAFT",
+    },
+  });
+  const [ogimage, setogImage] = useState(initialPost?.thumbnail ?? "");
   const handleForm = (data) => {
-    
     const slug = generateSlug(data.title);
     const finalData = {
       ...data,
@@ -54,10 +35,7 @@ export default function Editor({ onSave, initialPost}) {
 
   return (
     <section>
-      <form
-        className="gap-4 flex flex-col "
-        onSubmit={handleSubmit(handleForm)}
-      >
+      <form className="gap-4 flex flex-col " onSubmit={handleSubmit(handleForm)}>
         <input
           className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
           type="text"
@@ -105,7 +83,7 @@ export default function Editor({ onSave, initialPost}) {
         />
 
         <h2 className="text-xl font-bold"> SEO Data</h2>
-        <ImageUpload returnImageURl={setogImage} />
+        <ImageUpload returnImageURl={setogImage} initialImage={ogimage} />
         <input
           className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
           type="text"

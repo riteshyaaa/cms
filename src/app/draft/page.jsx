@@ -1,8 +1,23 @@
 "use client";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import Editor from "@/components/Editor";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function DraftPage() {
+  const { status: sessionStatus } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (sessionStatus === "unauthenticated") {
+      router.replace("/sign-in");
+    }
+  }, [sessionStatus, router]);
+
+  if (sessionStatus !== "authenticated") {
+    return null;
+  }
   const handleSave = async ({
     title,
     slug,
@@ -16,29 +31,26 @@ export default function DraftPage() {
   }) => {
     // console.log(title, slug, excerpt, content, category, keywords, metaDescription, status);
 
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/create`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          title,
-          slug,
-          ogimage,
-          excerpt,
-          content,
-          category,
-          keywords,
-          metaDescription,
-          status,
-        }),
+    const res = await fetch(`/api/v1/create`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
       },
-    );
+      body: JSON.stringify({
+        title,
+        slug,
+        ogimage,
+        excerpt,
+        content,
+        category,
+        keywords,
+        metaDescription,
+        status,
+      }),
+    });
     if (!res.ok) {
-      console.log(res, "response from route");
-      toast.error("Post saving failed");
+      const err = await res.json().catch(() => ({}));
+      toast.error(err.message || "Post saving failed");
       throw new Error("Post saving failed");
     }
     toast.success("Blog post saved successfully!");
