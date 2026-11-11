@@ -1,7 +1,3 @@
-
-
-
-
 import "dotenv/config";
 import { PrismaClient } from "@/generated/client";
 
@@ -16,6 +12,4 @@ if (process.env.NODE_ENV === "production") {
   prisma = global.prisma;
 }
 
-export  {prisma};
-
-
+export { prisma };
