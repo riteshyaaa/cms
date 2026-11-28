@@ -1,5 +1,4 @@
 "use client";
-import { toast } from "sonner";
 import Editor from "@/components/Editor";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -29,8 +28,6 @@ export default function DraftPage() {
     metaDescription,
     status,
   }) => {
-    // console.log(title, slug, excerpt, content, category, keywords, metaDescription, status);
-
     const res = await fetch(`/api/v1/create`, {
       method: "POST",
       headers: {
@@ -50,10 +47,9 @@ export default function DraftPage() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      toast.error(err.message || "Post saving failed");
-      throw new Error("Post saving failed");
+      throw new Error(err.message || "Post saving failed");
     }
-    toast.success("Blog post saved successfully!");
+    return res;
   };
 
   return (

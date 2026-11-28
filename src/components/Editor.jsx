@@ -3,6 +3,7 @@ import { generateSlug } from "@/lib/slug";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import dynamic from "next/dynamic";
+import { toast } from "sonner";
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
 });
@@ -22,7 +23,7 @@ export default function Editor({ onSave, initialPost, onAutosave }) {
   const [slugInput, setSlugInput] = useState(initialPost?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialPost?.slug));
   const [autosaveState, setAutosaveState] = useState("idle"); // idle | saving | saved | error
-  const { register, handleSubmit, control } = useForm({
+  const { register, handleSubmit, control, reset } = useForm({
     defaultValues: {
       title: initialPost?.title ?? "",
       excerpt: initialPost?.excerpt ?? "",
@@ -58,7 +59,7 @@ export default function Editor({ onSave, initialPost, onAutosave }) {
     }
   };
 
-  const handleForm = (data) => {
+  const handleForm = async (data) => {
     const finalData = {
       ...data,
       slug: slugValue || generateSlug(data.title),
@@ -66,7 +67,29 @@ export default function Editor({ onSave, initialPost, onAutosave }) {
       ogimage,
       content,
     };
-    onSave(finalData);
+    try {
+      await onSave(finalData);
+      // Reset form after successful save
+      reset({
+        title: "",
+        excerpt: "",
+        category: "",
+        metaDescription: "",
+        status: "DRAFT",
+      });
+      setContent("");
+      setTags([]);
+      setTagInput("");
+      setOgImage("");
+      setSlugInput("");
+      setSlugTouched(false);
+      setTags([]);
+      setTagInput("");
+      toast.success("Blog post saved successfully! Form cleared for new post.");
+    } catch (error) {
+      toast.error("Post saving failed");
+      throw error;
+    }
   };
 
   const handleAutosave = async () => {
@@ -125,8 +148,8 @@ export default function Editor({ onSave, initialPost, onAutosave }) {
           placeholder="Enter your title "
           {...register("title")}
         />
-        <div className="flex items-center gap-2 text-sm text-gray-400">
-          <span>/</span>
+        <div className="flex items-center  text-sm text-gray-400">
+          <span></span>
           <input
             className="bg-zinc-800 rounded px-2 py-1 outline-none w-full focus:ring-1 ring-gray-600"
             type="text"
