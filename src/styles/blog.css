@@ -1,90 +1,579 @@
-/* Main content wrapper */
+/* ========================================
+   BLOG CONTENT - Z-AXIS DEPTH STYLES
+   ======================================== */
+
+/* Main content wrapper - Elevated card effect */
 .blogContent {
   width: 100%;
-  max-width: 760px;
+  max-width: 800px;
   margin: 0 auto;
   line-height: 1.8;
   font-size: 1.05rem;
   color: #e5e5e5;
-
   word-wrap: break-word;
   overflow-wrap: break-word;
   overflow-x: hidden;
+
+  /* Subtle elevation */
+  position: relative;
+
+  /* Hide scrollbar on blog content */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+.blogContent::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+.blogContent::-webkit-scrollbar-thumb {
+  display: none;
+}
+.blogContent::-webkit-scrollbar-track {
+  display: none;
+}
+.blogContent::-webkit-scrollbar-button {
+  display: none;
+}
+.blogContent::-webkit-scrollbar-corner {
+  display: none;
 }
 
-/* Paragraph spacing */
+/* Subtle elevation */
+
+/* Subtle glow behind content */
+.blogContent::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 24px;
+}
+
+/* ========================================
+   TYPOGRAPHY & SPACING
+   ======================================== */
+
 .blogContent p {
-  margin: 1rem 0;
+  margin: 1.25rem 0;
+  line-height: 1.85;
+  color: #e2e8f0;
+  text-rendering: optimizeLegibility;
 }
 
-/* Headings */
+.blogContent strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.blogContent em {
+  color: #cbd5e1;
+  font-style: italic;
+}
+
+/* Headings with depth */
 .blogContent h1,
 .blogContent h2,
-.blogContent h3 {
-  margin-top: 2rem;
+.blogContent h3,
+.blogContent h4 {
+  margin-top: 2.5rem;
   margin-bottom: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+
+.blogContent h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 4px 24px rgba(59, 130, 246, 0.15);
 }
 
 .blogContent h2 {
-  font-size: 1.6rem;
-  border-left: 4px solid #6b7280;
-  padding-left: 12px;
-  background: rgba(80, 80, 80, 0.15);
-  padding-top: 6px;
-  padding-bottom: 6px;
-  border-radius: 6px;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  position: relative;
+  padding-left: 1rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  padding-right: 1rem;
+  margin-left: -1.5rem;
+  padding-left: 1.5rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.08) 0%, transparent 100%);
+  border-left: 4px solid #3b82f6;
+  box-shadow: 
+    0 4px 24px -8px rgba(59, 130, 246, 0.15),
+    inset 0 1px 0 rgba(59, 130, 246, 0.1);
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.blogContent h2:hover {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.12) 0%, transparent 100%);
+  box-shadow: 
+    0 8px 32px -12px rgba(59, 130, 246, 0.2),
+    inset 0 1px 0 rgba(59, 130, 246, 0.15);
+  transform: translateX(4px);
+  transition: all 0.3s ease;
 }
 
 .blogContent h3 {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
+  color: #e2e8f0;
+  margin-top: 2rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.15);
+  padding-bottom: 0.5rem;
 }
 
-/* Lists */
+.blogContent h4 {
+  font-size: 1.1rem;
+  color: #94a3b8;
+  margin-top: 1.5rem;
+}
+
+/* ========================================
+   LISTS
+   ======================================== */
+
 .blogContent ul,
 .blogContent ol {
-  margin: 1rem 0;
-  padding-left: 1.5rem;
+  margin: 1.25rem 0;
+  padding-left: 1.75rem;
 }
 
 .blogContent li {
-  margin: 0.5rem 0;
-  line-height: 1.7;
+  margin: 0.625rem 0;
+  line-height: 1.8;
+  color: #e2e8f0;
+  position: relative;
+  padding-left: 0.5rem;
 }
 
-/* Images */
+.blogContent li::marker {
+  color: #3b82f6;
+  font-size: 1.2em;
+}
+
+.blogContent ol {
+  counter-reset: custom-counter;
+}
+
+.blogContent ol > li {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.blogContent ol > li::marker {
+  content: counter(custom-counter) ".";
+  counter-increment: custom-counter;
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+/* Nested lists */
+.blogContent ul ul,
+.blogContent ol ol,
+.blogContent ul ol,
+.blogContent ol ul {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.5rem;
+}
+
+/* ========================================
+   LINKS
+   ======================================== */
+
+.blogContent a {
+  color: #60a5fa;
+  text-decoration: none;
+  position: relative;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.blogContent a::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  transition: width 0.3s ease;
+  border-radius: 2px;
+}
+
+.blogContent a:hover {
+  color: #93c5fd;
+  text-decoration: none;
+}
+
+.blogContent a:hover::after {
+  width: 100%;
+}
+
+.blogContent a:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  padding: 2px 4px;
+  background: rgba(59, 130, 246, 0.2);
+}
+
+/* ========================================
+   IMAGES & MEDIA
+   ======================================== */
+
 .blogContent img {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 2rem auto;
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: 
+    0 20px 40px -12px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Links */
-.blogContent a {
-  color: #60a5fa;
-  text-decoration: underline;
+.blogContent img:hover {
+  transform: scale(1.015);
+  box-shadow: 
+    0 24px 48px -12px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(59, 130, 246, 0.2),
+    0 0 0 4px rgba(59, 130, 246, 0.1);
 }
 
-.blogContent a:hover {
-  opacity: 0.8;
+/* Image captions */
+.blogContent figure {
+  margin: 2rem 0;
 }
 
-/* Code blocks */
+.blogContent figcaption {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+  font-style: italic;
+}
+
+/* ========================================
+   CODE BLOCKS
+   ======================================== */
+
 .blogContent pre {
-  background: #1e1e1e;
-  padding: 16px;
-  border-radius: 12px;
+  background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+  padding: 1.5rem;
+  border-radius: 16px;
   overflow-x: auto;
-  margin: 1.5rem 0;
-  font-size: 0.9rem;
+  margin: 2rem 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  border: 1px solid rgba(59, 130, 246, 0.1);
+  box-shadow: 
+    0 20px 40px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  position: relative;
+  overflow: hidden;
+}
+
+.blogContent pre::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.3), transparent);
 }
 
 .blogContent code {
-  background: rgba(120, 120, 120, 0.2);
-  padding: 3px 6px;
+  background: rgba(59, 130, 246, 0.1);
+  color: #93c5fd;
+  padding: 0.25em 0.5em;
   border-radius: 6px;
+  font-size: 0.9em;
+  font-weight: 500;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  border: 1px solid rgba(59, 130, 246, 0.1);
+}
+
+.blogContent pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: none;
+  font-size: inherit;
+}
+
+/* ========================================
+   BLOCKQUOTES
+   ======================================== */
+
+.blogContent blockquote {
+  margin: 2rem 0;
+  padding: 1.5rem 2rem;
+  border-left: 4px solid #3b82f6;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.08) 0%, transparent 100%);
+  border-radius: 0 16px 16px 0;
+  position: relative;
+  background-image: 
+    radial-gradient(ellipse at top right, rgba(59, 130, 246, 0.05) 0%, transparent 60%);
+}
+
+.blogContent blockquote p {
+  margin: 0;
+  color: #cbd5e1;
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.blogContent blockquote cite {
+  display: block;
+  margin-top: 1rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-style: normal;
+}
+
+.blogContent blockquote cite::before {
+  content: "— ";
+  color: #64748b;
+}
+
+/* ========================================
+   TABLES
+   ======================================== */
+
+.blogContent table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 2rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.3);
+}
+
+.blogContent th,
+.blogContent td {
+  padding: 1rem 1.25rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.15);
+}
+
+.blogContent th {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(30, 58, 138, 0.15) 100%);
+  color: #f8fafc;
+  font-weight: 600;
   font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.blogContent td {
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.blogContent tr:last-child td {
+  border-bottom: none;
+}
+
+.blogContent tbody tr {
+  transition: background 0.2s ease;
+}
+
+.blogContent tbody tr:hover {
+  background: rgba(59, 130, 246, 0.05);
+}
+
+/* ========================================
+   HORIZONTAL RULE
+   ======================================== */
+
+.blogContent hr {
+  margin: 3rem 0;
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.3), transparent);
+  position: relative;
+}
+
+.blogContent hr::after {
+  content: '◆';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #3b82f6;
+  font-size: 1.25rem;
+  background: #0f172a;
+  padding: 0 1rem;
+}
+
+/* ========================================
+   TABLE OF CONTENTS (if present)
+   ======================================== */
+
+.blogContent .toc {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.1);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin: 2rem 0;
+  box-shadow: 0 10px 40px -12px rgba(59, 130, 246, 0.1);
+}
+
+.blogContent .toc summary {
+  font-weight: 600;
+  color: #f8fafc;
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+
+.blogContent .toc ul {
+  list-style: none;
+  padding-left: 1rem;
+  margin-top: 1rem;
+}
+
+.blogContent .toc li {
+  margin: 0.5rem 0;
+}
+
+.blogContent .toc a {
+  color: #93c5fd;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.blogContent .toc a:hover {
+  color: #60a5fa;
+}
+
+/* ========================================
+   SMOOTH SCROLL ANCHORS
+   ======================================== */
+
+.blogContent :target {
+  animation: highlight-fade 2s ease-out;
+}
+
+@keyframes highlight-fade {
+  0% { background: rgba(59, 130, 246, 0.2); }
+  100% { background: transparent; }
+}
+
+/* ========================================
+   SELECTION STYLES
+   ======================================== */
+
+.blogContent ::selection {
+  background: rgba(59, 130, 246, 0.3);
+  color: #f8fafc;
+}
+
+.blogContent ::-moz-selection {
+  background: rgba(59, 130, 246, 0.3);
+  color: #f8fafc;
+}
+
+/* ========================================
+   FOCUS VISIBLE FOR ACCESSIBILITY
+   ======================================== */
+
+.blogContent *:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ========================================
+   RESPONSIVE ADJUSTMENTS
+   ======================================== */
+
+@media (max-width: 768px) {
+  .blogContent {
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .blogContent h2 {
+    margin-left: -1rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .blogContent h1 {
+    font-size: 2rem;
+  }
+
+  .blogContent h2 {
+    font-size: 1.5rem;
+  }
+
+  .blogContent h3 {
+    font-size: 1.125rem;
+  }
+
+  .blogContent pre {
+    padding: 1rem;
+    font-size: 0.8rem;
+  }
+
+  .blogContent blockquote {
+    padding: 1rem 1.25rem;
+  }
+}
+
+/* ========================================
+   DARK MODE ENHANCEMENTS (already dark)
+   ======================================== */
+
+@media (prefers-color-scheme: dark) {
+  .blogContent {
+    color-scheme: dark;
+  }
+}
+
+/* ========================================
+   PRINT STYLES
+   ======================================== */
+
+@media print {
+  .blogContent {
+    color: #000;
+    background: #fff;
+  }
+
+  .blogContent h1,
+  .blogContent h2,
+  .blogContent h3,
+  .blogContent h3 {
+    color: #000;
+  }
+
+  .blogContent a {
+    color: #000;
+    text-decoration: underline;
+  }
+
+  .blogContent a::after {
+    display: none;
+  }
+
+  .blogContent pre,
+  .blogContent code,
+  .blogContent blockquote,
+  .blogContent table {
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
 }
