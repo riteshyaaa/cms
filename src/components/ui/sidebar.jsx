@@ -2,7 +2,6 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
-import { Slot } from "radix-ui";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -445,29 +444,40 @@ const sidebarMenuButtonVariants = cva(
 
 function SidebarMenuButton({
   asChild = false,
-  isActive = false,
   variant = "default",
   size = "default",
   tooltip,
   className,
+  href,
   ...props
 }) {
-  const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
 
+  const isActive = props["data-active"] === "true" || props["data-active"] === true;
+  
+  const baseClassName = cn(sidebarMenuButtonVariants({ variant, size }), className);
+  
+  const handleClick = (e) => {
+    if (props.onClick) {
+      props.onClick(e);
+    }
+  };
+
   const button = (
-    <Comp
+    <a
       data-slot="sidebar-menu-button"
       data-sidebar="menu-button"
       data-size={size}
       data-active={isActive}
       className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+      href={props.href || "#"}
+      onClick={handleClick}
       {...props}
     />
   );
 
   if (!tooltip) {
-    return button;
+    return <a {...props} className={cn(sidebarMenuButtonVariants({ variant, size }), className)} />;
   }
 
   if (typeof tooltip === "string") {
@@ -478,7 +488,16 @@ function SidebarMenuButton({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <a
+          data-slot="sidebar-menu-button"
+          data-sidebar="menu-button"
+          data-size={size}
+          data-active={isActive}
+          className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+          href={props.href || "#"}
+        />
+      </TooltipTrigger>
       <TooltipContent
         side="right"
         align="center"
