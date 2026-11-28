@@ -125,6 +125,34 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    /* Hide scrollbar */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+    /* Hide scroll indicators */
+    -webkit-overflow-scrolling: touch;
+  }
+  body::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+  /* Hide scroll indicators/arrows */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  *::-webkit-scrollbar-thumb {
+    display: none;
+  }
+  *::-webkit-scrollbar-track {
+    display: none;
+  }
+  *::-webkit-scrollbar-button {
+    display: none;
+  }
+  *::-webkit-scrollbar-corner {
+    display: none;
   }
 }
 .ql-snow {
@@ -135,16 +163,16 @@ body {
   max-height: 500px;
   overflow-y: auto;
   background-color: rgb(39, 39, 42) !important;
+  /* Hide scrollbar in editor */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.ql-editor > p {
-  font-size: 1rem;
+.ql-editor::-webkit-scrollbar {
+  display: none;
 }
-.ql-syntax {
-  background-color: rgb(83, 83, 83);
-  font-family: monospace;
+.ql-editor::-webkit-scrollbar-thumb {
+  display: none;
 }
-
-.ql-toolbar {
-  background-color: gray;
-  border-radius: 4px;
+.ql-editor::-webkit-scrollbar-track {
+  display: none;
 }
