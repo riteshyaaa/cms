@@ -17,6 +17,7 @@ items marked **[DONE]** are finished and kept here for context.
 - **[DONE]** All 10 "bugs still open" items (see bugs-and-fixes.md §3): image preview on edit, category editing on PUT, duplicate-slug 409s, Navbar avatar fallback, empty/loading/error states + skeletons + global error boundary, landing CTA (dead form removed), role-gated sidebar with real `/posts` and `/users` admin pages, owner-or-admin post authorization with publish restricted to ADMIN, real layout metadata + next-themes, unused `next-cloudinary` removed, `<img>` to `next/image`
 - **[DONE]** Architecture hardening (round 4): zod validation on API bodies, `/blogs` pagination + `unstable_cache` (tag `posts`, 60s) with `revalidateTag(..., "max")` on mutations, 404 for bad page ranges, CSP header, same-origin/CSRF checks on mutations, in-memory rate limiting (upload 20/min, create 10/min, update 30/min), structured JSON logger, full migration to Auth.js v5 (`next-auth@5.0.0-beta.32`)
 - **[DONE]** Round 5 (auth/product + DX/repo): credentials auth (scrypt, sign-in/create-account), `FIRST_ADMIN_EMAIL` bootstrap + `prisma/seed.mjs`, USER/AUTHOR/ADMIN roles, `Session`/`VerificationToken` models removed, redirect callback honors internal URLs, vitest + 33 tests, ESLint flat config (clean), Prettier, `tsc --noEmit`, `src/generated` untracked (postinstall regenerates), `.env.example`, `.github/workflows/ci.yml`, `sitemap.xml` + `robots.txt` + OG metadata, `next` 16.1.6 → 16.4.6, prod vulns 43 → 5
+- **[DONE]** Round 6 (roadmap 7–18): E2E via Playwright (8 tests, CI-wired, `channel: "chromium"` — headless-shell can't spawn in some sandboxes), nonce-based CSP via Next 16 `proxy.js` + `next-themes` nonce, Upstash-Redis-compatible REST rate limiter (memory fallback, async), post status state machine (`src/lib/postStatus.js`), admin post-status actions UI (`PostActions.jsx`), category management UI + API with cascade slug rename, tag chips in Editor, debounced autosave (edit mode), slug editor UI, `NEXT_PUBLIC_SITE_URL`/`VERCEL_URL` site-url fallback, optional Sentry (DSN-gated instrumentation), Cloudinary orphan cleanup on thumbnail replace, `format:check` in CI, Postgres migration guide (`doc/postgres-migration.md`), `deepmerge-ts` override cleared the last fixable advisory
 
 ---
 
@@ -53,8 +54,7 @@ items marked **[DONE]** are finished and kept here for context.
    (`src/lib/logger.js`, level/msg/time/error serialization) replaces all server-side
    `console.*` in API routes. **Not done:** external monitoring (Sentry/OTel) — needs a
    DSN; add `@sentry/nextjs` when you're ready.
-10. **Update route allows editing `DELETED`/`ARCHIVED` posts back to DRAFT** —
-    consider a state-machine or at least documenting the allowed transitions.
+10. ~~**Update route allows editing DELETED/ARCHIVED freely**~~ **[DONE]** — legal transitions enforced (`src/lib/postStatus.js`); `DELETED` can only restore to `DRAFT`.
 11. **No DB-level referential integrity (`relationMode = "prisma"`) — accepted, not fixable on MongoDB.**
     MongoDB has no foreign-key constraints; Prisma emulates relations client-side, so
     invalid `authorId`/`catSlug` values are caught at the Prisma layer but not the DB
@@ -118,10 +118,9 @@ items marked **[DONE]** are finished and kept here for context.
 4. ~~**`notFound()`**~~ **[DONE]**
 5. **`next/image` + `blurDataURL`** for post thumbnails; size-limit Cloudinary
    transformations already handled by `res.cloudinary.com` remote pattern.
-6. ~~**CSP header**~~ **[DONE, pragmatic]** — policy in `next.config.mjs` (`default-src 'self'`,
-   `img-src` allowlist for Cloudinary/Google avatars, `frame-ancestors 'none'`,
-   `object-src 'none'`); `script-src` still needs `'unsafe-inline'` for Next hydration + Quill.
-   Remaining: nonce-based CSP (report-only first) to drop `'unsafe-inline'`.
+6. ~~**CSP header**~~ **[DONE]** — per-request nonce in `src/proxy.js` (`script-src 'self'
+   'nonce-…' 'strict-dynamic'`), `style-src 'unsafe-inline'` retained for Quill; verified
+   curl nonce + E2E.
 7. ~~**CSRF hardening**~~ **[DONE]** — see §Architecture 7.
 8. ~~**Rate limiting**~~ **[DONE]** — see §Architecture 8 (swap Map for Redis on multi-instance).
 9. ~~**Migrate auth to Auth.js v5**~~ **[DONE]** — see §Architecture 6.
@@ -132,10 +131,9 @@ items marked **[DONE]** are finished and kept here for context.
 10. ~~**Admin section**~~ **[DONE]** — `/posts` (list + status + edit/view) and `/users`
     (list + roles + post counts) now exist, both admin-gated. Still missing:
     delete/publish toggle buttons inline (would be a small client-side action).
-11. **Category management**; tags UI; `keywords` as real tag chips.
-12. **Draft autosave** (debounced PUT) + last-saved indicator.
-13. **Slug uniqueness**: suffix on conflict is in place (409), but there's no slug
-    editor with validation yet.
+11. ~~**Category management; tags chips; slug editor; autosave**~~ **[DONE]** — `/categories` admin UI (cascade rename + guarded delete), Editor tag chips, debounced autosave (edit mode, 2s), live slug override field.
+12. **Draft autosave** — see §6.9 in bugs-and-fixes (Editor `onAutosave` prop, edit-only, 2s debounce, saved/error indicator).
+13. ~~**Slug editor with validation**~~ **[DONE]** — live slug field in Editor (auto-derived until overridden, sanitized on input + zod-validated server-side).
 14. ~~**sitemap.xml / robots.txt / OG images**~~ **[DONE]**. Remaining: per-route OG image generation, blog index OG.
 15. **Landing page**: email capture removed; if you want to collect emails, add a
     `Subscriber` model and a real form.
@@ -149,18 +147,14 @@ items marked **[DONE]** are finished and kept here for context.
 18. **Tooling**: ESLint (`next/core-web-vitals`), Prettier, `npm run lint` /
     `npm run format` / `npm run typecheck` (`tsc --noEmit` won't fully pass on JS;
     consider migrating incrementally to TS).
-19. **Tests**: Vitest for utils (`isAdmin`, `dateFormat`, `generateSlug`) +
-    Playwright smoke (spawn build, hit `/blogs`, sign-in page renders).
-20. **CI** (GitHub Actions): install → prisma generate → lint → build.
+19. ~~**Tests**~~ **[DONE]** — vitest (33 unit) + playwright (8 e2e: landing, sign-in tabs, 404, robots, sitemap, register 400, upload/create 401). `npm run test:e2e`. E2E needs `channel: "chromium"` (headless-shell can't spawn in some sandboxes).
+20. ~~**CI**~~ **[DONE]** — `.github/workflows/ci.yml`: install → lint → **format:check** → typecheck → test → build → playwright e2e (chromium).
 21. ~~**`.env.example`**~~ **[DONE]**.
 22. **`prisma migrate dev`** instead of `db push` for production safety;
     `prisma/seed.ts` to create the first ADMIN user.
-23. **Dependency hygiene**: schedule the Prisma 7 upgrade (clears the remaining
-    11 prod advisories); `next-cloudinary` and Geist fonts removed already; audit
-    `radix-ui` vs individual `@radix-ui/*` packages.
-24. **Observability**: Sentry (or similar) for server errors + route timing.
-25. **Backup/retention** story for Cloudinary assets (right now nothing cleans
-    orphaned uploads when thumbnails are replaced).
+23. **Dependency hygiene** — `next` 16.1.6→16.4.6 done, `deepmerge-ts` override clears the last Prisma-chain advisory; remaining: `quill@2.0.3` (no fix released; output DOMPurify-sanitized). Manual `radix-ui` vs individual `@radix-ui/*` audit still open.
+24. ~~**Observability**~~ **[DONE, partial]** — optional Sentry via `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` (`instrumentation.js` + `onRequestError`); structured logger remains the default; no APM/traces exporter yet.
+25. ~~**Orphaned Cloudinary assets on thumbnail replace**~~ **[DONE]** — old asset destroyed after successful update (`src/lib/cloudinaryAssets.js`). Still open: quota/retention policy for unreferenced uploads.
 
 ---
 

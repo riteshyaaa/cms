@@ -1,37 +1,120 @@
 "use client";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { generateSlug } from "@/lib/slug";
+import { useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import dynamic from "next/dynamic";
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
 });
 import "react-quill-new/dist/quill.snow.css";
-import { generateSlug } from "@/lib/slug";
 import ImageUpload from "./ImageUpload";
 
-export default function Editor({ onSave, initialPost }) {
+const parseTags = (keywords) =>
+  (keywords ?? "")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
+export default function Editor({ onSave, initialPost, onAutosave }) {
   const [content, setContent] = useState(initialPost?.content ?? "");
-  const { register, handleSubmit } = useForm({
+  const [tags, setTags] = useState(() => parseTags(initialPost?.keywords));
+  const [tagInput, setTagInput] = useState("");
+  const [slugInput, setSlugInput] = useState(initialPost?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialPost?.slug));
+  const [autosaveState, setAutosaveState] = useState("idle"); // idle | saving | saved | error
+  const { register, handleSubmit, control } = useForm({
     defaultValues: {
       title: initialPost?.title ?? "",
       excerpt: initialPost?.excerpt ?? "",
       category: initialPost?.catSlug ?? "",
-      keywords: initialPost?.keywords ?? "",
       metaDescription: initialPost?.desc ?? "",
       status: initialPost?.status ?? "DRAFT",
     },
   });
   const [ogimage, setogImage] = useState(initialPost?.thumbnail ?? "");
+
+  const titleValue = useWatch({ control, name: "title" });
+  const watched = useWatch({ control });
+  const slugValue = slugTouched ? slugInput : generateSlug(titleValue ?? "");
+
+  const addTag = (raw) => {
+    const tag = raw.trim().replace(/,+$/, "");
+    if (tag && !tags.includes(tag)) {
+      setTags((prev) => [...prev, tag]);
+    }
+    setTagInput("");
+  };
+
+  const removeTag = (tag) => {
+    setTags((prev) => prev.filter((t) => t !== tag));
+  };
+
+  const handleTagKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addTag(tagInput);
+    } else if (e.key === "Backspace" && tagInput === "" && tags.length > 0) {
+      setTags((prev) => prev.slice(0, -1));
+    }
+  };
+
   const handleForm = (data) => {
-    const slug = generateSlug(data.title);
     const finalData = {
       ...data,
-      slug,
+      slug: slugValue || generateSlug(data.title),
+      keywords: tags.join(", "),
       ogimage,
       content,
     };
     onSave(finalData);
   };
+
+  const handleAutosave = async () => {
+    if (!onAutosave) {
+      return;
+    }
+    const data = watched;
+    try {
+      setAutosaveState("saving");
+      await onAutosave({
+        ...data,
+        slug: slugValue || generateSlug(data.title ?? ""),
+        keywords: tags.join(", "),
+        ogimage,
+        content,
+      });
+      setAutosaveState("saved");
+    } catch {
+      setAutosaveState("error");
+    }
+  };
+
+  const handleAutosaveRef = useRef(handleAutosave);
+  useEffect(() => {
+    handleAutosaveRef.current = handleAutosave;
+  });
+
+  // Debounced autosave — only when editing an existing post (initialPost set)
+  useEffect(() => {
+    if (!onAutosave || !initialPost?.slug) {
+      return;
+    }
+    const timeout = setTimeout(() => {
+      handleAutosaveRef.current();
+    }, 2000);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    watched?.title,
+    watched?.excerpt,
+    watched?.category,
+    watched?.metaDescription,
+    watched?.status,
+    content,
+    ogimage,
+    tags,
+    slugValue,
+  ]);
 
   return (
     <section>
@@ -42,9 +125,25 @@ export default function Editor({ onSave, initialPost }) {
           placeholder="Enter your title "
           {...register("title")}
         />
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <span>/</span>
+          <input
+            className="bg-zinc-800 rounded px-2 py-1 outline-none w-full focus:ring-1 ring-gray-600"
+            type="text"
+            placeholder="post-url-slug"
+            value={slugValue}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlugInput(generateSlug(e.target.value));
+            }}
+            aria-label="Post slug"
+          />
+        </div>
         <ReactQuill
           value={content}
-          onChange={setContent}
+          onChange={(value) => {
+            setContent(value);
+          }}
           modules={{
             toolbar: [
               [{ header: "1" }, { header: "2" }, { header: "3" }],
@@ -84,19 +183,44 @@ export default function Editor({ onSave, initialPost }) {
 
         <h2 className="text-xl font-bold"> SEO Data</h2>
         <ImageUpload returnImageURl={setogImage} initialImage={ogimage} />
-        <input
-          className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
-          type="text"
-          placeholder="Enter Keywords "
-          {...register("keywords")}
-        />
+
+        <div>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="flex items-center gap-1 bg-zinc-700 text-gray-200 rounded-full px-3 py-1 text-sm"
+              >
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  className="text-gray-400 hover:text-white"
+                  aria-label={`Remove tag ${tag}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <input
+            className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
+            type="text"
+            placeholder="Add keywords (press Enter or comma)"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={handleTagKeyDown}
+            onBlur={() => tagInput.trim() && addTag(tagInput)}
+          />
+        </div>
+
         <input
           className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm w-full outline-none"
           type="text"
           placeholder="Enter Meta Description "
           {...register("metaDescription")}
         />
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <select
             {...register("status")}
             className="bg-zinc-600 font-bold text-xl px-4 py-2 rounded-sm  outline-none"
@@ -112,6 +236,21 @@ export default function Editor({ onSave, initialPost }) {
             {" "}
             Save draft
           </button>
+          {onAutosave && (
+            <button
+              type="button"
+              onClick={handleAutosave}
+              className="text-xs text-gray-400 hover:text-gray-200 transition-colors underline underline-offset-2"
+            >
+              {autosaveState === "saving"
+                ? "Saving..."
+                : autosaveState === "saved"
+                  ? "Saved"
+                  : autosaveState === "error"
+                    ? "Autosave failed — retry"
+                    : "Save now"}
+            </button>
+          )}
         </div>
       </form>
     </section>

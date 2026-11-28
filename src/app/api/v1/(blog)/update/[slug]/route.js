@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { deleteCloudinaryImage } from "@/lib/cloudinaryAssets";
+import { isLegalTransition } from "@/lib/postStatus";
 import { POSTS_CACHE_TAG } from "@/lib/posts";
 import { parseBody, postUpdateSchema } from "@/lib/validators";
 import canPublish from "@/utils/canPublish";
@@ -31,7 +33,7 @@ export async function PUT(request, { params }) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ message: "Invalid origin" }, { status: 403 });
   }
-  const limit = rateLimit(clientKey(request, "update-post"), 30, 60_000);
+  const limit = await rateLimit(clientKey(request, "update-post"), 30, 60_000);
   if (!limit.success) {
     return NextResponse.json(
       { message: "Too many requests, please slow down" },
@@ -65,10 +67,20 @@ export async function PUT(request, { params }) {
       },
       select: {
         authorId: true,
+        status: true,
+        thumbnail: true,
       },
     });
     if (!post) {
       return NextResponse.json({ message: "Post not found" }, { status: 404 });
+    }
+    if (status && !isLegalTransition(post.status, status)) {
+      return NextResponse.json(
+        {
+          message: `Invalid status transition from ${post.status} to ${status}`,
+        },
+        { status: 400 },
+      );
     }
 
     const admin = isAdmin(session);
@@ -92,7 +104,7 @@ export async function PUT(request, { params }) {
       data: {
         title,
         content,
-        thumbnail: ogimage || null,
+        ...(ogimage !== undefined ? { thumbnail: ogimage || null } : {}),
         desc: metaDescription || null,
         excerpt: excerpt || null,
         keywords: keywords || null,
@@ -100,6 +112,10 @@ export async function PUT(request, { params }) {
         status,
       },
     });
+    if (ogimage !== undefined && post.thumbnail && post.thumbnail !== (ogimage || null)) {
+      // Thumbnail changed — clean up the orphaned Cloudinary asset
+      await deleteCloudinaryImage(post.thumbnail);
+    }
     revalidateTag(POSTS_CACHE_TAG, "max");
     return NextResponse.json({
       message: "Post updated successfully",

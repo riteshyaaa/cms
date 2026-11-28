@@ -26,6 +26,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -34,6 +37,20 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          DATABASE_URL: "mongodb+srv://user:pass@example.com/dummy"
+          AUTH_SECRET: "ci-dummy-secret"
+          GOOGLE_CLIENT_ID: "ci-dummy"
+          GOOGLE_CLIENT_SECRET: "ci-dummy"
+          CLOUDINARY_CLOUD_NAME: "ci-dummy"
+          CLOUDINARY_API_KEY: "ci-dummy"
+          CLOUDINARY_API_SECRET: "ci-dummy"
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E smoke tests
+        run: npx playwright test
         env:
           DATABASE_URL: "mongodb+srv://user:pass@example.com/dummy"
           AUTH_SECRET: "ci-dummy-secret"

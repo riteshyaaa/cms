@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 import rateLimit, { clientKey } from "../src/utils/rateLimit";
 
-describe("rateLimit", () => {
-  it("allows up to the limit then blocks", () => {
+describe("rateLimit (in-memory fallback)", () => {
+  it("allows up to the limit then blocks", async () => {
     const key = `test-${Math.random()}`;
-    expect(rateLimit(key, 2, 60_000).success).toBe(true);
-    expect(rateLimit(key, 2, 60_000).success).toBe(true);
-    const third = rateLimit(key, 2, 60_000);
+    expect((await rateLimit(key, 2, 60_000)).success).toBe(true);
+    expect((await rateLimit(key, 2, 60_000)).success).toBe(true);
+    const third = await rateLimit(key, 2, 60_000);
     expect(third.success).toBe(false);
     expect(third.retryAfter).toBeGreaterThanOrEqual(1);
   });
 
-  it("tracks keys independently", () => {
+  it("tracks keys independently", async () => {
     const a = `a-${Math.random()}`;
     const b = `b-${Math.random()}`;
-    rateLimit(a, 1, 60_000);
-    expect(rateLimit(a, 1, 60_000).success).toBe(false);
-    expect(rateLimit(b, 1, 60_000).success).toBe(true);
+    await rateLimit(a, 1, 60_000);
+    expect((await rateLimit(a, 1, 60_000)).success).toBe(false);
+    expect((await rateLimit(b, 1, 60_000)).success).toBe(true);
   });
 
   it("clientKey prefers x-forwarded-for", () => {

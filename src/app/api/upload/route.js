@@ -20,7 +20,7 @@ export async function POST(request) {
         headers: { "Content-Type": "application/json" },
       });
     }
-    const limit = rateLimit(clientKey(request, "upload"), 20, 60_000);
+    const limit = await rateLimit(clientKey(request, "upload"), 20, 60_000);
     if (!limit.success) {
       return new Response(JSON.stringify({ error: "Too many uploads, please slow down" }), {
         status: 429,

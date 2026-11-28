@@ -2,6 +2,8 @@
 
 A simple, dark-themed blog/CMS built with Next.js. Write posts in a rich-text editor, upload cover images, and publish to a public blog — all backed by MongoDB.
 
+**Optional environment variables** (see `.env.example`): Upstash Redis REST for rate limiting across instances, Sentry DSN for error tracking, `NEXT_PUBLIC_SITE_URL` for production sitemap/robots.
+
 ## Documentation
 
 See [`doc/`](./doc) for project context, a log of fixed bugs/security issues, and a prioritized improvement roadmap.
@@ -12,9 +14,11 @@ See [`doc/`](./doc) for project context, a log of fixed bugs/security issues, an
 - First-admin bootstrap via `FIRST_ADMIN_EMAIL` (auto-promoted on first sign-in) or `npm run db:seed`
 - Rich text editor (React Quill) with cover image upload via Cloudinary
 - Create, edit, and publish drafts (`/draft`, `/draft/[slug]`)
-- Public blog listing (`/blogs`, paginated) and single post pages (`/blog/[slug]`) with SEO metadata + OpenGraph
+- Public blog listing (`/blogs`, paginated) and single post pages (`/blog/[slug]`) with SEO metadata + dynamic OpenGraph images
 - Categories auto-created from the post's category slug
-- Admin dashboard (`/posts`, `/users`) with role-gated navigation
+- Admin dashboard (`/posts`, `/users`, `/categories`) with role-gated navigation
+- Status state machine for posts (draft ↔ published → archived → deleted, restore supported)
+- Tag chips, live slug editing, debounced autosave when editing a post
 - `sitemap.xml` + `robots.txt` generated from published posts
 
 ## Tech Stack
@@ -88,6 +92,7 @@ Open http://localhost:3000 — sign in with Google or create an email/password a
 | `npm run lint`       | ESLint (flat config, `next/core-web-vitals`) |
 | `npm run typecheck`  | `tsc --noEmit`                               |
 | `npm test`           | Vitest unit tests (`tests/`)                 |
+| `npm run test:e2e`   | Playwright smoke tests (`e2e/`, needs build) |
 | `npm run format`     | Prettier write                               |
 | `npm run format:check` | Prettier check (CI)                        |
 | `npm run db:generate`| Regenerate Prisma client (auto on install)   |

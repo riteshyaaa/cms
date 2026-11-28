@@ -284,3 +284,70 @@ why it mattered, and the fix. **Status: build passes (`npm run build`).**
 - `npm run build` (next 16.4.6) passes; `npm run lint` clean; `npm run typecheck` clean; `npm test` 33/33; `npm run format:check` clean.
 - `next start` smoke: `/` 200, `/sign-in` 200, `/nonexistent` 404, `/sitemap.xml` + `/robots.txt` 200, `/dashboard` 200, `/blogs` 500 (DB unreachable from this machine — expected, see §4.11).
 - **Not verified:** Google OAuth and credentials sign-in round-trips; AUTHOR-role publishing flow; `prisma db push` against the real DB (unreachable, ENOTFOUND). **You must run `npm run db:push -- --accept-data-loss` and test sign-in/roles on a reachable DB before deploying.**
+
+---
+
+## 6. Round 6 — remaining roadmap items (7–18)
+
+### 6.1 Prisma/deepmerge-ts advisory cleared; Prisma 7 not possible
+- `deepmerge-ts` forced to `^8.0.2` via npm `overrides` (used only by Prisma CLI `@prisma/config`; `prisma generate` verified working).
+- **Prod vulns: 5 → 0 fixable remaining**; `quill@2.0.3` XSS remains (no fixed release exists; output is DOMPurify-sanitized on render).
+- Prisma 7 attempt (Round 5) stands: MongoDB unsupported; reverted to v6.19.3. Real path documented in `doc/postgres-migration.md`.
+
+### 6.2 E2E tests (Playwright)
+- **Files:** `playwright.config.mjs`, `e2e/smoke.spec.js` (8 tests: landing, sign-in page both tabs, 404, robots.txt, sitemap.xml, register 400, upload 401, create 401)
+- Run via `npm run test:e2e` (builds first, then serves on port 3109). Wired into CI (`.github/workflows/ci.yml` installs chromium + runs them).
+- **Env quirk:** Playwright's `chrome-headless-shell` fails to spawn in this sandbox ("spawn UNKNOWN"); config uses `channel: "chromium"` instead, which works.
+
+### 6.3 Nonce-based CSP
+- **Files:** `src/proxy.js` (new — Next 16 renamed middleware → proxy), `next.config.mjs` (static CSP removed, other headers kept), `src/app/layout.js` (reads `x-nonce` → passes to `next-themes`)
+- Per-request 128-bit nonce; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no more `'unsafe-inline'` for scripts); `style-src` still `'unsafe-inline'` (Quill/next-themes need it). **Verified:** curl shows matching nonce in CSP header + all 17 framework scripts; E2E suite passes; dev mode gets `ws:`/`unsafe-eval` automatically.
+
+### 6.4 Rate limiting → Upstash Redis REST (with memory fallback)
+- **Files:** `src/utils/rateLimit.js` (now async), call sites in `register`/`create`/`update`/`upload`, `tests/rateLimit.test.js`
+- Set `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` → fixed-window INCR/EXPIRE via Upstash REST (no new deps, serverless-safe). Unset → in-memory limiter (local dev). Fails open (logged) if Redis errors.
+
+### 6.5 Post status state machine
+- **Files:** `src/lib/postStatus.js` (new), `tests/postStatus.test.js`, `update/[slug]/route.js`
+- Legal transitions enforced: DRAFT↔PUBLISHED→ARCHIVED/DELETED etc.; `DELETED` can only return to `DRAFT`. Illegal → 400 `Invalid status transition from X to Y`.
+
+### 6.6 Post status UI in admin (delete/restore/publish/archive/unpublish)
+- **Files:** `src/components/PostActions.jsx` (new), `posts/page.jsx`
+- Per-row action buttons mirror the server state machine; actions call `PUT /api/v1/update/[slug]` then `router.refresh()`. USER role sees 403 toast for publish (expected), ADMIN/AUTHOR act freely.
+
+### 6.7 Category management (UI + API + cascade rename)
+- **Files:** `app/categories/page.jsx` (new, admin-gated), `components/CategoryRow.jsx` (new), `api/v1/(blog)/categories/[slug]/route.js` (new PUT/DELETE), sidebar entry, `robots.txt` disallow
+- Inline edit title/slug (slug rename cascades `Post.catSlug` for all referencing posts, 409 on collision); DELETE blocked with 409 while posts reference the category.
+
+### 6.8 Tag chips in editor
+- **Files:** `src/components/Editor.jsx` — keywords text input replaced with chip widget (Enter/comma to add, × or Backspace to remove, serialized as comma-separated string to `keywords`).
+
+### 6.9 Draft autosave (edit mode only)
+- **Files:** `Editor.jsx` (`onAutosave` prop + debounced 2s effect over `watch()`), `draft/[slug]/page.jsx`
+- Autosaves existing posts 2s after the last change; shows `Saving.../Saved/Autosave failed`; hidden entirely on the create page (no post exists yet).
+
+### 6.10 Slug editor UI
+- **Files:** `Editor.jsx` — slug field below the title: auto-derived from title until the user overrides it; manual input is sanitized through `generateSlug` live; server-side zod regex remains the backstop.
+
+### 6.11 `NEXT_PUBLIC_SITE_URL` production hardening
+- **Files:** `src/lib/site.js` (new), `sitemap.js`, `robots.js`
+- Central `siteUrl()` with fallback chain `NEXT_PUBLIC_SITE_URL → AUTH_URL → VERCEL_URL → localhost`; warns (via structured logger) in production when unset.
+
+### 6.12 Observability — optional Sentry (DSN-gated)
+- **Files:** `src/instrumentation.js` (server, includes `onRequestError`), `src/instrumentation-client.js` (browser), `.env.example`
+- No-ops without `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN`; never imported otherwise. `tracesSampleRate` configurable via `SENTRY_TRACES_SAMPLE_RATE`. Existing structured logger unchanged; Sentry captures unhandled server/client errors when configured.
+
+### 6.13 Cloudinary asset cleanup on thumbnail replacement
+- **Files:** `src/lib/cloudinaryAssets.js` (new: `cloudinaryPublicIdFromUrl`, `deleteCloudinaryImage`), `tests/cloudinaryAssets.test.js`, `update/[slug]/route.js`
+- After a successful update, if the post's stored thumbnail was a Cloudinary URL and it differs from the incoming one, the old asset is destroyed (`resource_type: image`). Never fails the request (warn-log on error). The update route also no longer wipes `thumbnail` when `ogimage` is simply absent from the body (partial-update safety).
+
+### 6.14 CI: Prettier gate
+- **Files:** `.github/workflows/ci.yml` — `npm run format:check` now runs after lint (before typecheck/test/build/e2e).
+
+### 6.15 Postgres migration guide
+- **Files:** `doc/postgres-migration.md` — env, schema diff, `migrate dev`, data-export plan, FK/session benefits, verification checklist, rollback. Not executed (needs a Postgres instance).
+
+### 6.16 Verification (Round 6)
+- build ✓ (next 16.4.6), lint ✓ 0 problems, typecheck ✓, unit 33/33 ✓, E2E 8/8 ✓ (port 3109), format:check ✓
+- CSP header + matching script nonces verified via curl; 404 on unknown route via E2E; robots/sitemap verified.
+- **Still not runtime-verified:** anything touching the real DB (MongoDB cluster unreachable from this machine).

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import isAdmin from "@/utils/isAdmin";
+import PostActions from "@/components/PostActions";
 import { prisma } from "@/lib/prisma";
 import dateFormat from "@/utils/dateFormat";
 import Link from "next/link";
@@ -96,6 +97,7 @@ export default async function PostsPage() {
                           View
                         </Link>
                       )}
+                      <PostActions slug={post.slug} status={post.status} />
                     </div>
                   </td>
                 </tr>

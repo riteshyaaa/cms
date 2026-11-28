@@ -4,8 +4,10 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import Navbar from "@/components/Navbar";
 import AuthProvider from "@/provider/authprovider";
+import { siteUrl } from "@/lib/site";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
+import { headers } from "next/headers";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -21,6 +23,7 @@ export const metadata = {
   description:
     "Streamline your content workflow, publish with confidence. A simple CMS backed by Next.js, MongoDB, and Cloudinary.",
   applicationName: "GeekCMS",
+  metadataBase: new URL(siteUrl()),
   openGraph: {
     type: "website",
     siteName: "GeekCMS",
@@ -33,7 +36,9 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${poppins.variable} font-sans antialiased`}>
@@ -43,6 +48,7 @@ export default function RootLayout({ children }) {
             defaultTheme="dark"
             enableSystem={false}
             disableTransitionOnChange
+            nonce={nonce}
           >
             <SidebarProvider>
               <AppSidebar />

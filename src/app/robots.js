@@ -1,16 +1,14 @@
+import { siteUrl } from "@/lib/site";
+
 export default function robots() {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.AUTH_URL ||
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
+  const baseUrl = siteUrl();
 
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/draft", "/dashboard", "/posts", "/users", "/api/"],
+        disallow: ["/draft", "/dashboard", "/posts", "/users", "/categories", "/api/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

@@ -13,7 +13,7 @@ export async function POST(request) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ message: "Invalid origin" }, { status: 403 });
   }
-  const limit = rateLimit(clientKey(request, "create-post"), 10, 60_000);
+  const limit = await rateLimit(clientKey(request, "create-post"), 10, 60_000);
   if (!limit.success) {
     return NextResponse.json(
       { message: "Too many requests, please slow down" },

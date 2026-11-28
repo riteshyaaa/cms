@@ -31,38 +31,44 @@ export default function EditDraftPage() {
     fetchPost();
   }, [slug, sessionStatus]);
 
-  const handleSave = async ({
-    title,
-    ogimage,
-    excerpt,
-    content,
-    category,
-    keywords,
-    metaDescription,
-    status,
-  }) => {
+  const savePost = async (data) => {
     const res = await fetch(`/api/v1/update/${slug}`, {
       method: "PUT",
       headers: {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        title,
-        ogimage,
-        excerpt,
-        content,
-        category,
-        keywords,
-        metaDescription,
-        status,
+        title: data.title,
+        ogimage: data.ogimage,
+        excerpt: data.excerpt,
+        content: data.content,
+        category: data.category,
+        keywords: data.keywords,
+        metaDescription: data.metaDescription,
+        status: data.status,
       }),
     });
+    return res;
+  };
+
+  const handleSave = async (data) => {
+    const res = await savePost(data);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       toast.error(err.message || "Post saving failed");
       throw new Error("Post saving failed");
     }
     toast.success("Blog post saved successfully!");
+  };
+
+  // Called by the editor's debounced autosave — throws on failure so the
+  // editor can surface an "autosave failed" state.
+  const handleAutosave = async (data) => {
+    const res = await savePost(data);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Autosave failed");
+    }
   };
 
   if (sessionStatus !== "authenticated" || !post) {
@@ -72,7 +78,7 @@ export default function EditDraftPage() {
   return (
     <>
       <div className="p-8">
-        <Editor onSave={handleSave} initialPost={post} />
+        <Editor onSave={handleSave} initialPost={post} onAutosave={handleAutosave} />
       </div>
     </>
   );

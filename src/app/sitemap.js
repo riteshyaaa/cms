@@ -1,13 +1,10 @@
 import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.AUTH_URL ||
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
+  const baseUrl = siteUrl();
 
   const staticRoutes = [
     { url: `${baseUrl}/`, changeFrequency: "weekly", priority: 1 },

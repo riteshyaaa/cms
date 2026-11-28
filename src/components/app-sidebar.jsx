@@ -1,4 +1,4 @@
-import { Home, Inbox, NotebookPen, Pencil, Users } from "lucide-react";
+import { Home, Inbox, NotebookPen, Pencil, Tag, Users } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -43,6 +43,11 @@ const adminItems = [
     title: "All Users",
     url: "/users",
     icon: Users,
+  },
+  {
+    title: "Categories",
+    url: "/categories",
+    icon: Tag,
   },
 ];
 
