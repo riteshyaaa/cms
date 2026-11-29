@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useBlogs } from "@/hooks/useBlogs";
 
 export default function Blogs({ searchParams }) {
-  const { page } = searchParams || {};
+  const searchParamsResolved = React.use(searchParams);
+  const { page } = searchParamsResolved || {};
   const initialPage = Number.parseInt(page ?? "1", 10);
   const [currentPage, setCurrentPage] = useState(
     Number.isFinite(Number.parseInt(page ?? "1", 10)) && Number.parseInt(page ?? "1", 10) >= 1
