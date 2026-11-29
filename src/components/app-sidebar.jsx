@@ -1,5 +1,11 @@
-import { Home, Inbox, NotebookPen, Pencil, Tag, Users } from "lucide-react";
-// import Link from "next/link";  // No longer needed
+import {
+  Home,
+  Inbox,
+  NotebookPen,
+  Pencil,
+  Tag,
+  Users,
+} from "lucide-react";
 
 import {
   Sidebar,
@@ -11,10 +17,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+
 import { auth } from "@/lib/auth";
 import isAdmin from "@/utils/isAdmin";
 
-// Menu items.
+// Application menu items
 const items = [
   {
     title: "Home",
@@ -33,6 +40,7 @@ const items = [
   },
 ];
 
+// Admin menu items
 const adminItems = [
   {
     title: "All Posts",
@@ -58,8 +66,13 @@ export async function AppSidebar() {
   return (
     <Sidebar>
       <SidebarContent>
+
+        {/* Application Sidebar */}
         <SidebarGroup>
-          <SidebarGroupLabel>Application</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            Application
+          </SidebarGroupLabel>
+
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
@@ -73,9 +86,14 @@ export async function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Admin Sidebar */}
         {admin && (
           <SidebarGroup>
-            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              Admin
+            </SidebarGroupLabel>
+
             <SidebarGroupContent>
               <SidebarMenu>
                 {adminItems.map((item) => (
@@ -90,6 +108,7 @@ export async function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
       </SidebarContent>
     </Sidebar>
   );

@@ -5,6 +5,7 @@ import { PanelLeftIcon } from "lucide-react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -441,43 +442,40 @@ const sidebarMenuButtonVariants = cva(
     },
   },
 );
-
 function SidebarMenuButton({
-  asChild = false,
   variant = "default",
   size = "default",
   tooltip,
   className,
   href,
+  children,
   ...props
 }) {
   const { isMobile, state } = useSidebar();
 
-  const isActive = props["data-active"] === "true" || props["data-active"] === true;
-  
-  const baseClassName = cn(sidebarMenuButtonVariants({ variant, size }), className);
-  
-  const handleClick = (e) => {
-    if (props.onClick) {
-      props.onClick(e);
-    }
-  };
+  const isActive =
+    props["data-active"] === "true" ||
+    props["data-active"] === true;
 
   const button = (
-    <a
+    <Link
       data-slot="sidebar-menu-button"
       data-sidebar="menu-button"
       data-size={size}
       data-active={isActive}
-      className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
-      href={props.href || "#"}
-      onClick={handleClick}
+      className={cn(
+        sidebarMenuButtonVariants({ variant, size }),
+        className
+      )}
+      href={href || "#"}
       {...props}
-    />
+    >
+      {children}
+    </Link>
   );
 
   if (!tooltip) {
-    return <a {...props} className={cn(sidebarMenuButtonVariants({ variant, size }), className)} />;
+    return button;
   }
 
   if (typeof tooltip === "string") {
@@ -489,15 +487,9 @@ function SidebarMenuButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <a
-          data-slot="sidebar-menu-button"
-          data-sidebar="menu-button"
-          data-size={size}
-          data-active={isActive}
-          className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
-          href={props.href || "#"}
-        />
+        {button}
       </TooltipTrigger>
+
       <TooltipContent
         side="right"
         align="center"
@@ -507,6 +499,7 @@ function SidebarMenuButton({
     </Tooltip>
   );
 }
+
 
 function SidebarMenuAction({ className, asChild = false, showOnHover = false, ...props }) {
   const Comp = asChild ? Slot.Root : "button";
